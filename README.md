@@ -1,0 +1,26 @@
+# minimal-installer-nightly
+
+An installer image for a minimal aptosid system, built every night for amd64
+and arm64 with [pyfll](https://github.com/fullstory/pyfll). It boots straight
+into the Calamares installer, which copies the system from the medium or
+downloads the newest packages.
+
+Download it from the release
+[nightly](https://github.com/kel-mo/minimal-installer-nightly/releases/tag/nightly).
+Only the latest image is kept.
+
+This is a development image, not an aptosid release:
+
+- Nobody has booted it before you. The build only shows that it can be built.
+- Its packages come from Debian sid, aptosid and
+  [kel-mo/apt](https://github.com/kel-mo/apt). An installed system keeps all
+  three as package sources, so read what kel-mo/apt says about trust first.
+- Use it on machines you test on, not on ones you depend on.
+
+`sha256sum -c` checks a download, and this shows that it was built here:
+
+    gh attestation verify minimal-installer-amd64.iso \
+        --repo kel-mo/minimal-installer-nightly
+
+`minimal-installer-*.packages.txt` lists the packages on the image, and
+`minimal-installer-*.sources.txt` where to get their source.

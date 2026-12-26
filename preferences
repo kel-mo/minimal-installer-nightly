@@ -1,0 +1,9 @@
+Explanation: aptosid carries Calamares patches in the kel-mo/apt build
+Package: calamares
+Pin: release o=kel-mo
+Pin-Priority: 990
+
+Explanation: aptosid's arm64 kernels are cross-built, so stubble only wraps kel-mo/apt's native builds
+Package: linux-image-*-arm64 linux-headers-*-arm64
+Pin: release o=kel-mo
+Pin-Priority: 990

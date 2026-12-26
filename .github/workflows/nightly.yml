@@ -1,0 +1,134 @@
+name: nightly
+
+# Build the installer image with pyfll and replace the files of the release
+# "nightly".
+
+on:
+  schedule:
+    - cron: '17 17 * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: nightly
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: ${{ matrix.arch }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-26.04
+          - arch: arm64
+            runner: ubuntu-26.04-arm
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 90
+    permissions:
+      contents: read
+    container:
+      image: debian:sid
+      # systemd-nspawn mounts
+      options: --privileged
+    env:
+      ARCH: ${{ matrix.arch }}
+    steps:
+      - name: Install pyfll's dependencies
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            btrfs-progs ca-certificates gdisk git gpg mmdebstrap mtools \
+            python3 python3-configobj python3-debian systemd-container wget xorriso
+          # no systemd in here for it to register with
+          mv /usr/bin/systemd-nspawn /usr/bin/systemd-nspawn.real
+          printf '#!/bin/sh\nexec systemd-nspawn.real --register=no --keep-unit "$@"\n' > /usr/bin/systemd-nspawn
+          chmod +x /usr/bin/systemd-nspawn
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: fullstory/pyfll
+          path: pyfll
+          persist-credentials: false
+
+      - name: Build
+        run: |
+          sed "s|@ARCH@|$ARCH|; s|@PWD@|$PWD|" fll.conf > /tmp/fll.conf
+          mkdir -p /tmp/build /tmp/out files
+          pyfll/fll -c /tmp/fll.conf -b /tmp/build -o /tmp/out --no-report
+          name=minimal-installer-$ARCH
+          mv /tmp/out/*.iso "files/$name.iso"
+          mv /tmp/out/*.manifest.* "files/$name.packages.txt"
+          mv /tmp/out/*.sources.* "files/$name.sources.txt"
+          cd files
+          sha256sum "$name.iso" > "$name.iso.sha256"
+          ls -l
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ matrix.arch }}
+          path: files/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 1
+
+  release:
+    needs: build
+    # one architecture's failure must not hold back the other
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+      artifact-metadata: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: files
+          merge-multiple: true
+
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: files/*.iso
+
+      - name: Replace the release's files
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view nightly > /dev/null 2>&1 ||
+            gh release create nightly --prerelease --title nightly --notes-file release.md
+          # the old files stay until all the new ones are up
+          for f in files/*; do mv "$f" "$f.new"; done
+          gh release upload nightly --clobber files/*.new
+          gh release view nightly --json assets \
+            --jq '.assets[] | [.apiUrl, .name] | @tsv' > assets
+          while read -r url name; do
+            case $name in
+              # left over from a night that died
+              *.new) [ -e "files/$name" ] || gh api -X DELETE "$url" ;;
+              *) [ ! -e "files/$name.new" ] || gh api -X DELETE "$url" ;;
+            esac
+          done < assets
+          while read -r url name; do
+            [ ! -e "files/$name" ] ||
+              gh api -X PATCH "$url" -f name="${name%.new}" > /dev/null
+          done < assets
+          # an architecture whose build failed keeps its older image
+          {
+            cat release.md
+            gh release view nightly --json assets --jq '.assets[]
+              | select(.name | endswith(".iso"))
+              | "- `\(.name)`, uploaded \(.updatedAt | sub("T"; " ") | sub(":[0-9]+Z"; " UTC"))"'
+          } > notes.md
+          gh release edit nightly --notes-file notes.md
