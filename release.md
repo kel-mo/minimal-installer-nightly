@@ -1,4 +1,6 @@
-Installer images for a minimal aptosid system, for development and testing. This is not an aptosid release.
+Installer images for aptosid, for development and testing. This is not an aptosid release.
+
+They download the system they install, so they need an internet connection.
 
 They are built every night and replace the ones from the night before. Nobody has booted them before you.
 

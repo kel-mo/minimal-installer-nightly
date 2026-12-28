@@ -1,9 +1,12 @@
 # minimal-installer-nightly
 
-An installer image for a minimal aptosid system, built every night for amd64
-and arm64 with [pyfll](https://github.com/fullstory/pyfll). It boots straight
-into the Calamares installer, which copies the system from the medium or
-downloads the newest packages.
+An installer image for aptosid, built every night for amd64 and arm64 with
+[pyfll](https://github.com/fullstory/pyfll). It boots straight into the
+Calamares installer, which downloads the newest packages and installs the
+desktop you choose, or a minimal system without one.
+
+It needs an internet connection, and a machine that starts with UEFI and has
+Secure Boot switched off.
 
 Download it from the release
 [nightly](https://github.com/kel-mo/minimal-installer-nightly/releases/tag/nightly).
