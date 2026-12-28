@@ -4,3 +4,5 @@ They are built every night and replace the ones from the night before. Nobody ha
 
 The packages come from Debian sid, aptosid and [kel-mo/apt](https://github.com/kel-mo/apt), and an installed system keeps all three as package sources. The [README](https://github.com/kel-mo/minimal-installer-nightly#readme) says what that means and how to check a download.
 
+The source packages of both images are in `minimal-installer-sources.tar.*`.
+

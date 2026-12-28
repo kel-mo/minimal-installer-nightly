@@ -23,4 +23,7 @@ This is a development image, not an aptosid release:
         --repo kel-mo/minimal-installer-nightly
 
 `minimal-installer-*.packages.txt` lists the packages on the image, and
-`minimal-installer-*.sources.txt` where to get their source.
+`minimal-installer-*.sources.txt` their source packages. Those of both images
+are in one tar, which the release has in parts:
+
+    cat minimal-installer-sources.tar.* | tar -x
