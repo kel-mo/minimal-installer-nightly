@@ -1,5 +1,9 @@
 # minimal-installer-nightly
 
+> [!WARNING]
+> **No warranty, no support.** This installer can erase your disks, so back up
+> first. If it breaks, you get to keep the pieces!
+
 An installer image for aptosid, built every night for amd64 and arm64 with
 [pyfll](https://github.com/fullstory/pyfll). It boots straight into the
 Calamares installer, which downloads the newest packages and installs the

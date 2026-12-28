@@ -1,5 +1,7 @@
 Installer images for aptosid, for development and testing. This is not an aptosid release.
 
+**No warranty, no support.** The installer can erase your disks, so back up first. If it breaks, you get to keep the pieces!
+
 They download the system they install, so they need an internet connection.
 
 They are built every night and replace the ones from the night before. Nobody has booted them before you.
