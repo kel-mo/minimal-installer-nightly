@@ -18,7 +18,7 @@ Only the latest image is kept.
 
 This is a development image, not an aptosid release:
 
-- Nobody has booted it before you. The build only shows that it can be built.
+- It is not tested. You may be the first to boot it.
 - Its packages come from Debian sid, aptosid and
   [kel-mo/apt](https://github.com/kel-mo/apt). An installed system keeps all
   three as package sources, so read what kel-mo/apt says about trust first.
