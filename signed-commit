@@ -1,0 +1,31 @@
+#!/bin/sh -e
+# signed-commit REPO - print the newest commit of REPO's branch that is signed
+# by an SSH key in allowed_signers or a GPG key in allowed_signers.asc
+
+# nothing before this commit is ever built
+floor="a25c5a3354d00b026851cac0c0e704b2a9429570"
+
+here=$(dirname "$(readlink -f "$0")")
+export GIT_NO_REPLACE_OBJECTS=1
+GNUPGHOME=$(mktemp -d)
+export GNUPGHOME
+trap 'gpgconf --kill all; rm -rf "${GNUPGHOME}"' EXIT
+# a listed key vouches for no other
+printf 'trust-model direct\nno-auto-key-retrieve\nno-auto-key-import\nweak-digest SHA1\n' \
+	> "${GNUPGHOME}/gpg.conf"
+gpg --batch --quiet --import "${here}/allowed_signers.asc"
+trust=$(gpg --batch --list-keys --with-colons 2> /dev/null |
+	awk -F: '$1 == "pub" { p = 1 } p && $1 == "fpr" { print $10 ":6:"; p = 0 }')
+echo "${trust}" | gpg --batch --quiet --import-ownertrust 2> /dev/null
+
+# children before parents: a merge can't bring back an older signed commit
+for commit in $(git -C "$1" rev-list --topo-order --ancestry-path \
+	"${floor}..HEAD") "${floor}"; do
+	git -C "$1" -c gpg.ssh.allowedSignersFile="${here}/allowed_signers" \
+		-c gpg.minTrustLevel=fully -c gpg.x509.program=false \
+		verify-commit "${commit}" 2> /dev/null || continue
+	echo "${commit}"
+	exit 0
+done
+echo "signed-commit: no commit of $1 has an accepted signature" >&2
+exit 1

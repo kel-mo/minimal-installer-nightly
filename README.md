@@ -29,6 +29,10 @@ This is a development image, not an aptosid release:
     gh attestation verify minimal-installer-amd64.iso \
         --repo kel-mo/minimal-installer-nightly
 
+The build uses only pyfll commits signed with a key from `allowed_signers` or
+`allowed_signers.asc`, and checks the aptosid archive against
+`aptosid-archive-keyring.asc`.
+
 `minimal-installer-*.packages.txt` lists the packages on the image, and
 `minimal-installer-*.sources.txt` their source packages. Those of both images
 are in one tar, which the release has in parts:
